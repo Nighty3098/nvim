@@ -30,7 +30,13 @@ return {
             dashboard.section.header.opts.hl = random_color
 
             dashboard.section.buttons.val = {
-                dashboard.button("mn", "   My Notes", "<cmd>cd ~/MY_NOTES | Alpha<cr>"),
+                dashboard.button(
+                    "mn",
+                    "   My Notes",
+                    "<cmd>cd "
+                        .. (vim.fn.has("win32") == 1 and "C:/Users/Nighty/Desktop/MY_NOTES" or "/home/nighty/MY_NOTES")
+                        .. " | Alpha<cr>"
+                ),
                 dashboard.button("gg", "   LazyGit", "<cmd>:LazyGit<cr>"),
                 dashboard.button("gc", "   Git commits", "<cmd>:Telescope git_commits<cr>"),
             }

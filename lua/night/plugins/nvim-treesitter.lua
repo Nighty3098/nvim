@@ -25,6 +25,7 @@ return {
     lazy = false,
     config = function()
         require("nvim-treesitter").setup({})
+        require("nvim-treesitter.install").compilers = { "gcc", "clang" }
 
         -- Installs missing parsers (async; no-op for already installed ones)
         require("nvim-treesitter").install(parsers)
