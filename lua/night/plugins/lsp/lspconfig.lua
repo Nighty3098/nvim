@@ -55,6 +55,36 @@ return {
             },
         })
 
+        -- clangd: C/C++ (adaptive compile_commands.json discovery for CMake projects,
+        -- including FetchContent deps like nlohmann/json once cmake has been configured)
+        local function find_compile_commands_dir(root)
+            local candidates = {
+                "build",
+                "build/Debug",
+                "build/Release",
+                "build/debug",
+                "build/release",
+                "out/build",
+                "out/build/debug",
+                "out/build/release",
+                "cmake-build-debug",
+                "cmake-build-release",
+                "cmake-build",
+                "_build",
+                ".build",
+            }
+            if vim.uv.fs_stat(root .. "/compile_commands.json") then
+                return root
+            end
+            for _, dir in ipairs(candidates) do
+                local path = root .. "/" .. dir
+                if vim.uv.fs_stat(path .. "/compile_commands.json") then
+                    return path
+                end
+            end
+            return nil
+        end
+
         vim.lsp.config("clangd", {
             cmd = {
                 "clangd",
@@ -62,7 +92,42 @@ return {
                 "--clang-tidy",
                 "--header-insertion=iwyu",
                 "--completion-style=detailed",
+                "--function-arg-placeholders",
+                "--fallback-style=llvm",
             },
+            root_markers = {
+                ".clangd",
+                ".clang-tidy",
+                ".clang-format",
+                "compile_commands.json",
+                "compile_flags.txt",
+                "CMakeLists.txt",
+                "Makefile",
+                "configure.ac",
+                "meson.build",
+                ".git",
+            },
+            capabilities = {
+                offsetEncoding = { "utf-16" },
+            },
+            before_init = function(_, config)
+                local root = config.root_dir
+                if not root then
+                    return
+                end
+                local dir = find_compile_commands_dir(root)
+                if dir then
+                    config.init_options = config.init_options or {}
+                    config.init_options.compilationDatabasePath = dir
+                end
+            end,
+            on_attach = function(_, bufnr)
+                vim.keymap.set("n", "<leader>ch", "<cmd>LspClangdSwitchSourceHeader<cr>", {
+                    buffer = bufnr,
+                    silent = true,
+                    desc = "Switch Source/Header (C/C++)",
+                })
+            end,
         })
 
         vim.lsp.config("neocmake", {})
